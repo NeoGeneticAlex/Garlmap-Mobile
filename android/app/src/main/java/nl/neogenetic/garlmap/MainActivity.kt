@@ -9,12 +9,14 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -63,7 +65,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) handle(intent)
         setContent { MaterialTheme(colors) { Root(model) } }
     }
@@ -130,7 +133,7 @@ fun Root(model: Model) {
             }
         }
     }) { space ->
-        val modifier = Modifier.fillMaxSize().padding(space)
+        val modifier = Modifier.fillMaxSize().padding(space).consumeWindowInsets(space)
         if (!hasAccess) {
             NoAccess(modifier) {
                 if (asked) {

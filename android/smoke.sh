@@ -34,6 +34,7 @@ adb install -r Garlmap.apk
 adb shell pm grant $app android.permission.READ_MEDIA_AUDIO
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS
 adb logcat -c
+adb shell settings put global hide_error_dialogs 1
 
 adb shell am start -W -n $app/.MainActivity
 sleep 6
@@ -71,6 +72,7 @@ for tab in 1 2 3; do
         sleep 3
     fi
     shot "tab-$tab"
+    [ $tab = 2 ] && adb shell input keyevent KEYCODE_BACK && sleep 1
 done
 adb shell am force-stop $app
 adb logcat -c
