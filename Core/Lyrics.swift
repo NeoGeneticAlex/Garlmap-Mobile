@@ -41,7 +41,8 @@ enum Lyrics {
                 URLQueryItem(name: "artist_name", value: artist)
             ]
             // A plus is a space for most servers, but it's not encoded by default
-            parts?.percentEncodedQuery = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            let query = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            parts?.percentEncodedQuery = query
             if let url = parts?.url, !urls.contains(url) { urls.append(url) }
         }
         return urls

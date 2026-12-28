@@ -38,7 +38,7 @@ enum Library {
             song.album = item.albumTitle ?? ""
             song.genre = item.genre ?? ""
             song.composer = item.composer ?? ""
-            song.date = item.releaseDate.map(format.string) ?? ""
+            song.date = item.releaseDate.map { format.string(from: $0) } ?? ""
             song.track = item.albumTrackNumber
             song.tracktotal = item.albumTrackCount
             song.disc = item.discNumber

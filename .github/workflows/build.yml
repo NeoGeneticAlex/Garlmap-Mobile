@@ -2,9 +2,13 @@ name: Bouw de iPhone-app
 on:
   push:
     branches: [main]
+    paths-ignore: ['android/**', '.github/workflows/android.yml', '**.md']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-latest
@@ -14,6 +18,7 @@ jobs:
       - name: Test de kern
         run: ./build.sh test
       - name: Bouw voor iPhone
+        if: always()
         run: ./build.sh device "${{ github.run_number }}"
       - name: Bekijk de app in een simulator
         id: simulator
