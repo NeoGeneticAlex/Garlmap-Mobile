@@ -45,6 +45,20 @@ jobs:
           sleep 8
           xcrun simctl spawn "$id" launchctl list | grep $app
           xcrun simctl io "$id" screenshot build/shots/leeg.png
+      - name: Bewaar de schermafbeeldingen in de tak "schermen"
+        if: always()
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          shots="$PWD/build/shots"
+          cd "$(mktemp -d)"
+          url="https://x-access-token:$TOKEN@github.com/${{ github.repository }}"
+          git clone -q --depth 1 -b schermen "$url" . || { git init -q; git checkout -q -b schermen; git remote add origin "$url"; }
+          mkdir -p iphone && cp "$shots"/*.png iphone/
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "Schermafbeeldingen"
+          git push -q origin schermen
       - uses: actions/upload-artifact@v4
         with:
           name: garlmap
