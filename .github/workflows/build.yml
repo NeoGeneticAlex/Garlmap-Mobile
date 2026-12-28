@@ -1,0 +1,55 @@
+name: Bouw de iPhone-app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test de kern
+        run: ./build.sh test
+      - name: Bouw voor iPhone
+        run: ./build.sh device "${{ github.run_number }}"
+      - name: Bekijk de app in een simulator
+        id: simulator
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -x
+          ./build.sh simulator
+          app=nl.neogenetic.garlmap-mobile
+          id=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" build/simulator/Payload/Garlmap.app
+          mkdir -p build/shots
+          for tab in player queue search settings; do
+            SIMCTL_CHILD_GARLMAP_TAB=$tab SIMCTL_CHILD_GARLMAP_SEARCH="genre:metal date:1980-1999" \
+              xcrun simctl launch --terminate-running-process "$id" $app -demo
+            sleep 8
+            xcrun simctl spawn "$id" launchctl list | grep $app
+            xcrun simctl io "$id" screenshot "build/shots/$tab.png"
+          done
+          xcrun simctl privacy "$id" grant media-library $app
+          xcrun simctl launch --terminate-running-process "$id" $app
+          sleep 8
+          xcrun simctl spawn "$id" launchctl list | grep $app
+          xcrun simctl io "$id" screenshot build/shots/leeg.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garlmap
+          path: |
+            build/Garlmap.ipa
+            build/shots
+      - name: Zet de app bij Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" build/Garlmap.ipa \
+            --title "Garlmap Mobile 1.0 (${{ github.run_number }})" \
+            --notes "Download Garlmap.ipa op je iPhone en open het met AltStore."
