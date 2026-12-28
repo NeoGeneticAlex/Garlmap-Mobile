@@ -131,11 +131,12 @@ final class Engine {
         let rule = Rule(state.fallback)
         var candidates = rule.matches(songs)
         if candidates.isEmpty { candidates = songs }
+        guard !candidates.isEmpty else { return [] }
         guard rule.order == .shuffle else {
             // Continue after the last song of this rule, and start over at the end
             let last = state.queue.last { $0.isFallback && $0.rule == state.fallback }
             let start = last.flatMap { item in candidates.firstIndex { $0.id == item.song } }.map { $0 + 1 } ?? 0
-            return Array((candidates[start...] + candidates[..<start]).prefix(count))
+            return (0..<count).map { candidates[(start + $0) % candidates.count] }
         }
         let waiting = Set(state.queue[min(position.map { $0 } ?? state.base, state.queue.count)...].map(\.song))
         let before = state.queue.suffix(8).compactMap { byID[$0.song] }

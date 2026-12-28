@@ -137,11 +137,12 @@ class Engine(private val music: MusicControl) {
     private fun pickFallback(count: Int): List<Song> {
         val rule = Rule(fallback)
         val candidates = rule.matches(songs).ifEmpty { songs }
+        if (candidates.isEmpty()) return emptyList()
         if (rule.order != Rule.Order.SHUFFLE) {
             // Continue after the last song of this rule, and start over at the end
             val last = queue.lastOrNull { it.isFallback && it.rule == fallback }
             val start = if (last == null) 0 else candidates.indexOfFirst { it.id == last.song } + 1
-            return (candidates.drop(start) + candidates.take(start)).take(count)
+            return List(count) { candidates[(start + it) % candidates.size] }
         }
         val waiting = queue.drop(max(position, base)).map { it.song }.toSet()
         val before = queue.takeLast(8).mapNotNull { byId[it.song] }

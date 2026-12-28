@@ -61,7 +61,7 @@ class CoreTest {
         assertEquals(4, count("artist:^artist.12$ track:3"))
         assertEquals(6, Rule("date:1970-1975").matches(songs).map { it.date }.toSet().size)
         assertEquals(320, count("duration:180-181"))
-        assertEquals(count("artist:12$ genre:rock"), count("artist 12$ rock"))
+        assertEquals(count("artist:^artist.12$ genre:rock"), count("^artist.12$ rock"))
         assertTrue(count("genre:Rock") > 0)
         assertEquals(0, count("genre:ROCK"))
         assertEquals(16000 - count("genre=rock"), count("genre=^(?!.*rock)"))
