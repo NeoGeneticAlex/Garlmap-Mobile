@@ -169,6 +169,25 @@ class CoreTest {
         assertEquals(6, engine.played.size)
     }
 
+    @Test fun history() {
+        fresh(); engine.newMix(); val ids = music.queue
+        assertTrue(engine.history.isEmpty())
+        repeat(3) { engine.next(); engine.sync(); engine.sync() }
+        assertEquals(listOf(ids[2], ids[1], ids[0]), engine.history.map { it.id })
+        assertEquals(ids[4], engine.upcoming.first().song)
+        engine.newMix()
+        assertEquals(ids[3], engine.history.first().id)
+        val again = engine.history.last()
+        engine.add(listOf(again), "title:x", Engine.Place.NOW); consistent()
+        assertEquals(again.id, engine.current?.id)
+        val old = engine
+        music = FakeMusic(); engine = Engine(music); engine.load(songs)
+        engine.restore(old.queue, old.parked, old.position, 0.0, old.fallback, old.played, old.heard)
+        assertEquals(old.history, engine.history)
+        repeat(300) { engine.next(); engine.sync() }
+        assertEquals(99, engine.history.size)
+    }
+
     @Test fun lyrics() {
         assertEquals("Lied", Lyrics.simplify("Lied (Remastered 2011) [Live]"))
         assertEquals("Lied", Lyrics.simplify("Lied - 2009 Remaster"))

@@ -83,6 +83,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-v1.0.$BUILD_NUMBER" android/Garlmap.apk \
-            --title "Garlmap voor Android 1.0 ($BUILD_NUMBER)" \
+          gh release create "android-v1.1.$BUILD_NUMBER" android/Garlmap.apk \
+            --title "Garlmap voor Android 1.1 ($BUILD_NUMBER)" \
             --notes "Download Garlmap.apk op je Android-telefoon en open het om te installeren."

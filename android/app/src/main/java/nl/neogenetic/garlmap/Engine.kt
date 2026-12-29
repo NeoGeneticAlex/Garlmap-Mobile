@@ -47,6 +47,7 @@ class Engine(private val music: MusicControl) {
         const val WINDOW = 200
         private const val REFILL = 50
         private const val HISTORY = 100
+        private const val HEARD = 100
     }
 
     var queue = listOf<QueueItem>()
@@ -57,6 +58,9 @@ class Engine(private val music: MusicControl) {
     var fallback = "order=shuffle"
         private set
     var played = setOf<Long>()
+        private set
+    /** Songs that were heard, newest first, with the current one. */
+    var heard = listOf<Long>()
         private set
     /** Index in the queue of the current song, or -1 if nothing plays. */
     var position = -1
@@ -75,6 +79,11 @@ class Engine(private val music: MusicControl) {
 
     val current: Song? get() = queue.getOrNull(position)?.let { byId[it.song] }
     val upcoming: List<QueueItem> get() = if (position < 0) emptyList() else queue.drop(position + 1)
+    /** Songs before the current one, newest first. */
+    val history: List<Song> get() {
+        val now = current?.id
+        return (if (now != null && heard.firstOrNull() == now) heard.drop(1) else heard).mapNotNull { byId[it] }
+    }
     val stopsAfterCurrent get() = parked.isNotEmpty()
 
     /** Songs in the player according to the engine, for the tests. */
@@ -83,15 +92,17 @@ class Engine(private val music: MusicControl) {
     fun load(list: List<Song>) {
         songs = list
         // Songs of the previous folder can still be in the queue
-        byId = byId.filterKeys { id -> queue.any { it.song == id } } + list.associateBy { it.id }
+        val kept = queue.map { it.song }.toSet() + heard
+        byId = byId.filterKeys { it in kept } + list.associateBy { it.id }
         sync()
     }
 
     /** Continue where the app was before it was closed, but paused. */
     fun restore(
         queue: List<QueueItem>, parked: List<QueueItem>, position: Int,
-        time: Double, fallback: String, played: Set<Long>,
+        time: Double, fallback: String, played: Set<Long>, heard: List<Long> = emptyList(),
     ) {
+        this.heard = heard
         this.fallback = fallback
         this.played = played
         val known = queue.filter { it.song in byId }
@@ -109,6 +120,7 @@ class Engine(private val music: MusicControl) {
         val at = base + music.index
         position = if (id != null && at < base + sent && queue.getOrNull(at)?.song == id) at else -1
         if (position >= 0) {
+            if (heard.firstOrNull() != id) heard = (listOfNotNull(id) + heard).take(HEARD)
             val passed = queue.subList(base, position + 1).map { it.song }
             if (!played.containsAll(passed)) played = played + passed
             extend()

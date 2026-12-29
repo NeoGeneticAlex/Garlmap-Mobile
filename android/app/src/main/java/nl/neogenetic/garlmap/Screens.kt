@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -246,6 +248,38 @@ private fun LyricsPane(model: Model) {
 
 @Composable
 fun QueueScreen(model: Model, modifier: Modifier) {
+    var showsHistory by rememberSaveable { mutableStateOf(false) }
+    Column(modifier) {
+        TabRow(if (showsHistory) 1 else 0) {
+            Tab(!showsHistory, { showsHistory = false }, text = { Text("Hierna") })
+            Tab(showsHistory, { showsHistory = true }, text = { Text("Eerder gespeeld") })
+        }
+        if (showsHistory) History(model, Modifier.weight(1f)) else Upcoming(model, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun History(model: Model, modifier: Modifier) {
+    val engine = engineOf(model)
+    val songs = remember(model.version) { engine.history }
+    LazyColumn(modifier.fillMaxWidth()) {
+        if (songs.isEmpty()) {
+            item {
+                Text(
+                    "Nog niets gespeeld. Tik later op een nummer om het opnieuw te horen.",
+                    Modifier.fillMaxWidth().padding(48.dp), textAlign = TextAlign.Center)
+            }
+        }
+        items(songs) { song ->
+            SongRow(model, song, Modifier.clickable {
+                engine.add(listOf(song), "title:${song.title}", Engine.Place.NOW)
+            })
+        }
+    }
+}
+
+@Composable
+private fun Upcoming(model: Model, modifier: Modifier) {
     val engine = engineOf(model)
     val shown = if (engine.stopsAfterCurrent) engine.parked else engine.upcoming
     val blocks = remember(model.version) {

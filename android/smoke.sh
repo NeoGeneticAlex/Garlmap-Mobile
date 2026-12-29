@@ -74,11 +74,44 @@ for tab in 1 2 3; do
     shot "tab-$tab"
     [ $tab = 2 ] && adb shell input keyevent KEYCODE_BACK && sleep 1
 done
+# The list opens with what comes next, the second tab has what was played
+adb shell input tap $((width * 3 / 8)) $((height - 150))
+sleep 2
+shot hierna
+adb shell input tap $((width * 3 / 4)) $((height / 12))
+sleep 2
+shot eerder
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+history=$(adb shell cat /sdcard/ui.xml | grep -oE 'text="Lied [0-9]+"' | wc -l)
+check "shows what was played" "$([ "$history" -ge 2 ] && echo yes)" "yes"
+ffmpeg -loglevel error -y -f lavfi -i "sine=f=300:d=200" -metadata title="Lang" -metadata artist="Lang" music/lang.mp3
+adb push music/lang.mp3 /sdcard/Music/Test/ > /dev/null
+adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null
+sleep 2
 adb shell am force-stop $app
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity > /dev/null
 sleep 6
 shot herstart
 check "app runs after a restart" "$(adb shell pidof $app | grep -c .)" "1"
+link 'garlmap://rule?q=title:lang'
+sleep 4
+check "the long song plays" "$(title)" "Lang"
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+position() {
+    adb shell dumpsys media_session | tr -d '\r' | grep -A25 "$app" | grep -oE 'position=[0-9]+' | head -1 | cut -d= -f2
+}
+bar=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep 'SeekBar' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1 | tr -c '0-9\n' ' ')
+read -r x1 y1 x2 y2 <<< "$bar"; echo "balk: $bar"
+before=$(position)
+adb shell input swipe $((x1 + (x2 - x1) / 10)) $(((y1 + y2) / 2)) $((x1 + (x2 - x1) * 3 / 4)) $(((y1 + y2) / 2)) 600
+sleep 2
+after=$(position); echo "tijd: $before > $after"
+check "the bar goes forward" "$([ "${after:-0}" -gt 100000 ] && echo yes)" "yes"
+adb shell input swipe $((x1 + (x2 - x1) * 3 / 4)) $(((y1 + y2) / 2)) $((x1 + (x2 - x1) / 4)) $(((y1 + y2) / 2)) 600
+sleep 2
+after=$(position); echo "tijd: $after"
+check "and back" "$([ "${after:-0}" -gt 20000 ] && [ "${after:-0}" -lt 90000 ] && echo yes)" "yes"
+shot balk
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60 && failed=1
 exit $failed

@@ -14,7 +14,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = "1.0"
+        versionName = "1.1"
     }
     signingConfigs {
         // The test key is public, set the secrets described in the README to use your own

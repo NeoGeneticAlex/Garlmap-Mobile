@@ -247,13 +247,14 @@ class Model(private val context: Context) {
         if (!isRestored || engine.position < 0) return
         val (queue, parked, position) = Triple(engine.queue, engine.parked, engine.position)
         val (time, fallback, played) = Triple(music.time, engine.fallback, engine.played)
+        val heard = engine.heard
         withContext(Dispatchers.IO) {
             fun items(list: List<QueueItem>) = JSONArray().apply {
                 list.forEach { put(JSONArray(listOf(it.song, it.rule, it.group, it.isFallback, it.id))) }
             }
             val json = JSONObject().put("queue", items(queue)).put("parked", items(parked))
                 .put("position", position).put("time", time).put("fallback", fallback)
-                .put("played", JSONArray(played))
+                .put("played", JSONArray(played)).put("heard", JSONArray(heard))
             write(stateFile, json.toString())
         }
     }
@@ -268,9 +269,11 @@ class Model(private val context: Context) {
                 }
             }
             val played = json.getJSONArray("played")
+            val heard = json.optJSONArray("heard") ?: JSONArray()
             engine.restore(
                 items("queue"), items("parked"), json.getInt("position"), json.getDouble("time"),
-                json.getString("fallback"), (0 until played.length()).map { played.getLong(it) }.toSet())
+                json.getString("fallback"), (0 until played.length()).map { played.getLong(it) }.toSet(),
+                (0 until heard.length()).map { heard.getLong(it) })
         }
     }
 
