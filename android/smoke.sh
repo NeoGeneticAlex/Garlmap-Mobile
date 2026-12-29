@@ -27,9 +27,17 @@ for artist in "Noorderlicht" "De Vuurtoren" "Zilverberg" "Kaap Hoorn"; do
             "music/$n.mp3"
     done
 done
-adb shell mkdir -p /sdcard/Music/Test
-adb push music/. /sdcard/Music/Test/ > /dev/null
-adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null
+# The storage is not always ready yet when the emulator says it is
+for attempt in $(seq 1 20); do
+    adb shell mkdir -p /sdcard/Music/Test && adb push music/. /sdcard/Music/Test/ > /dev/null 2>&1 \
+        && [ "$(adb shell ls /sdcard/Music/Test | grep -c mp3)" = 12 ] && break
+    sleep 3
+done
+for attempt in $(seq 1 20); do
+    adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1
+    [ "$(adb shell content query --uri content://media/external/audio/media --projection title | grep -c 'Lied')" = 12 ] && break
+    sleep 3
+done
 adb install -r Garlmap.apk
 adb shell pm grant $app android.permission.READ_MEDIA_AUDIO
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS

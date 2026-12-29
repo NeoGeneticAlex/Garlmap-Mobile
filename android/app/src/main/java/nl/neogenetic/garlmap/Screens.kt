@@ -95,6 +95,10 @@ fun Cover(model: Model, song: Song?, size: Dp) {
     val image by produceState<Bitmap?>(null, song?.albumId, pixels) {
         value = song?.let { model.cover(it, pixels) }
     }
+    if (song == null) {
+        Image(painterResource(R.drawable.garlmap_logo), null, Modifier.size(size))
+        return
+    }
     Box(
         Modifier.size(size).clip(RoundedCornerShape(if (size > 100.dp) 14.dp else 5.dp))
             .background(Color(0xFF2C2C31)), Alignment.Center,
@@ -266,7 +270,7 @@ private fun History(model: Model, modifier: Modifier) {
         if (songs.isEmpty()) {
             item {
                 Text(
-                    "Nog niets gespeeld. Tik later op een nummer om het opnieuw te horen.",
+                    "Nog niets gespeeld.",
                     Modifier.fillMaxWidth().padding(48.dp), textAlign = TextAlign.Center)
             }
         }
