@@ -45,7 +45,7 @@ st="$HOME/Library/Application Support/Garlmap Vernieuw"
 echo $(( $(date +%s) - 4*86400 )) > "$st/gelukt"
 echo bouwfout > "$MODE"; ./vernieuw.sh controle >/dev/null && bad "bouwfout"
 [ -e "$p/nieuw.mobileprovision" ] || bad "profiel niet terug"; grep -q osascript "$CALLS" && bad "te vroege melding"; ok "bouwfout zet profiel terug"
-echo $(( $(date +%s) - 6*86400 )) > "$st/gelukt"; echo weg > "$MODE"
+echo $(( $(date +%s) - 6*86400 )) > "$st/gelukt"; echo weg > "$MODE"; rm -f "$st/gemeld"
 ./vernieuw.sh controle >/dev/null && bad weg; ./vernieuw.sh controle >/dev/null && bad weg
 [ "$(grep -c osascript "$CALLS")" = 1 ] || bad "aantal meldingen"; ok "iPhone weg: een melding per dag"
 echo installfout > "$MODE"; ./vernieuw.sh controle >/dev/null && bad installfout; [ "$(( ($(date +%s) - $(cat "$st/gelukt")) / 86400 ))" = 6 ] || bad "telt als gelukt"; ok "installatiefout telt niet als gelukt"
