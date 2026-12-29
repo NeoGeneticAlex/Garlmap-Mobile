@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key><string>nl</string>
     <key>CFBundleDisplayName</key><string>Garlmap</string>
     <key>CFBundleExecutable</key><string>Garlmap</string>
-    <key>CFBundleIdentifier</key><string>nl.neogenetic.garlmap-mobile</string>
+    <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>Garlmap</string>
     <key>CFBundlePackageType</key><string>APPL</string>

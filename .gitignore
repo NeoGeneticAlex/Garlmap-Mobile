@@ -7,3 +7,5 @@ android/music/
 android/shots/
 android/*.apk
 .gradle/
+xcuserdata/
+build.log

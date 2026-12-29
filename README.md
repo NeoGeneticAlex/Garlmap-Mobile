@@ -12,6 +12,7 @@ De regels en shuffle van [Garlmap](https://github.com/Jelmerro/Garlmap) op je te
 Download de nieuwste versie bij **Releases**.
 
 - **iPhone:** open AltStore, ga naar **My Apps**, tik op **+** en kies `Garlmap.ipa`.
+- **iPhone met Xcode:** zie hieronder.
 - **Android:** open `Garlmap.apk` en sta installeren uit deze bron toe. Android 10 of nieuwer.
 
 ## Wat het kan
@@ -23,6 +24,19 @@ Download de nieuwste versie bij **Releases**.
 - **Songteksten** via [LRCLIB](https://lrclib.net), meelopend als er tijden bij staan.
 - **Stop na dit nummer**.
 - **Links** voor bijvoorbeeld Opdrachten: `garlmap://mix` en `garlmap://rule?q=artist:queen`.
+
+## Op je iPhone zetten met Xcode
+
+Een gratis Apple-account is genoeg. De nieuwste Xcode draait alleen op Macs met Apple-chip.
+
+1. Open Xcode en log in bij **Settings > Apple Accounts**. Installeer ook het onderdeel **iOS** als Xcode daarom vraagt.
+2. Haal het project op en open het: `git clone https://github.com/NeoGeneticAlex/Garlmap-Mobile.git ~/Garlmap-Mobile && open ~/Garlmap-Mobile/Garlmap.xcodeproj`
+3. Klik links op **Garlmap**, open **Signing & Capabilities** en kies bij **Team** je eigen naam.
+4. Sluit je iPhone aan, kies hem bovenin en klik op de afspeelknop.
+
+### Automatisch vernieuwen
+
+Met een gratis account verloopt de app na 7 dagen. `./vernieuw.sh aan` laat je Mac elk uur kijken of de app ouder is dan 3 dagen, en zet hem dan via wifi opnieuw op je iPhone. `./vernieuw.sh nu` doet het meteen, `./vernieuw.sh uit` stopt ermee. Het verslag staat in `~/Library/Logs/garlmap-vernieuw.log`.
 
 ## Eigen sleutel voor Android
 

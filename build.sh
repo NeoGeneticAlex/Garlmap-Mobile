@@ -16,6 +16,7 @@ rm -rf "build/$1"; mkdir -p "$app"
 xcrun -sdk "$sdk" swiftc -target "$target" -swift-version 5 -parse-as-library -O \
     -module-name Garlmap Core/*.swift App/*.swift -o "$app/Garlmap"
 cp Resources/Info.plist Resources/*.png "$app/"
+plutil -replace CFBundleIdentifier -string nl.neogenetic.garlmap-mobile "$app/Info.plist"
 plutil -replace CFBundleVersion -string "${2:-1}" "$app/Info.plist"
 if [ "$1" = device ]; then
     plutil -convert binary1 "$app/Info.plist"

@@ -1,0 +1,195 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		6B0000000000000000000001 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Garlmap.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		6A0000000000000000000008 = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 6A0000000000000000000004;
+		};
+		6A0000000000000000000005 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		6A0000000000000000000006 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Core;
+			sourceTree = "<group>";
+		};
+		6A0000000000000000000007 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				6A0000000000000000000008,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		6A0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				6A0000000000000000000005,
+				6A0000000000000000000006,
+				6A0000000000000000000007,
+				6A0000000000000000000003,
+			);
+			sourceTree = "<group>";
+		};
+		6A0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				6B0000000000000000000001,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		6A0000000000000000000004 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A000000000000000000000D;
+			buildPhases = (
+				6A0000000000000000000009,
+				6A000000000000000000000A,
+				6A000000000000000000000B,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				6A0000000000000000000005,
+				6A0000000000000000000006,
+				6A0000000000000000000007,
+			);
+			name = Garlmap;
+			productName = Garlmap;
+			productReference = 6B0000000000000000000001;
+			productType = "com.apple.product-type.application";
+		};
+		6A0000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 6A000000000000000000000C;
+			developmentRegion = nl;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				nl,
+				Base,
+			);
+			mainGroup = 6A0000000000000000000002;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 6A0000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6A0000000000000000000004,
+			);
+		};
+		6A0000000000000000000009 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6A000000000000000000000A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6A000000000000000000000B = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6A000000000000000000000E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		6A000000000000000000000F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		6A0000000000000000000010 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "nl.neogenetic.garlmap-mobile";
+				PRODUCT_NAME = Garlmap;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		6A0000000000000000000011 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "nl.neogenetic.garlmap-mobile";
+				PRODUCT_NAME = Garlmap;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		6A000000000000000000000C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A000000000000000000000E,
+				6A000000000000000000000F,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6A000000000000000000000D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A0000000000000000000010,
+				6A0000000000000000000011,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 6A0000000000000000000001;
+}
