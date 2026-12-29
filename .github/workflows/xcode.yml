@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Test de kern
+        run: ./build.sh test
       - name: Test het vernieuwen
         run: ./Tests/vernieuw_test.sh
       - name: Bouw met Xcode

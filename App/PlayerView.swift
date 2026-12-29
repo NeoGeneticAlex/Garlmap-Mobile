@@ -89,23 +89,17 @@ struct PlayerView: View {
 struct ProgressBar: View {
     @EnvironmentObject private var model: Model
     @State private var dragged: Double?
-    @State private var release: Task<Void, Never>?
 
     var body: some View {
         let duration = model.engine.current?.duration ?? 0
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            let time = min(dragged ?? model.time, duration)
+            let time = min(dragged ?? model.engine.seekTarget ?? model.time, duration)
             VStack(spacing: 0) {
+                // While Music is on its way the bar stays where it was put
                 Slider(value: Binding(get: { time }, set: { dragged = $0 }), in: 0...max(duration, 1)) { editing in
                     if !editing, let target = dragged {
                         model.seek(to: target)
-                        // Music needs a moment, do not jump back to the old time meanwhile
-                        release = Task {
-                            try? await Task.sleep(for: .seconds(1.2))
-                            if !Task.isCancelled { dragged = nil }
-                        }
-                    } else {
-                        release?.cancel()
+                        dragged = nil
                     }
                 }
                 .accessibilityLabel("Positie in het nummer")

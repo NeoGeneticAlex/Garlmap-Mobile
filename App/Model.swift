@@ -178,7 +178,7 @@ final class Model: ObservableObject {
         Garlmap \(version), iOS \(UIDevice.current.systemVersion), \(engine.songs.count) nummers
         plek \(engine.position.map(String.init) ?? "-"), Muziek \(music.index ?? -1), \
         begin \(state.base), gegeven \(state.sent), lijst \(state.queue.count), bekend \(engine.current != nil)
-        overslaan via Muziek \(engine.trustsSkip), \((music as? SystemMusic)?.details ?? "demo")
+        overslaan via Muziek \(engine.trustsSkip), tijd via \(engine.seekWay.rawValue), \((music as? SystemMusic)?.details ?? "demo")
         \(engine.log.joined(separator: "\n"))
         """
     }

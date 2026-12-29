@@ -1,5 +1,10 @@
 import Foundation
 
+/// Ways to get the Music app to another time in the song, the simplest one first.
+enum SeekWay: String, CaseIterable {
+    case set, paused, musicKit, queue, wind
+}
+
 /// What the engine needs from the Music app, so it can be tested without it.
 protocol MusicControl: AnyObject {
     var nowPlaying: UInt64? { get }
@@ -16,7 +21,7 @@ protocol MusicControl: AnyObject {
     func next()
     func previous()
     func restart()
-    func seek(to time: Double)
+    func seek(to time: Double, way: SeekWay)
     /// The order comes from Garlmap, so the Music app must not shuffle by itself.
     func keepOrder()
 }
@@ -71,6 +76,10 @@ final class Engine {
     /// Turned off once the Music app has ignored a skip.
     private(set) var trustsSkip = true
     private var lastPosition: Int?
+    /// Time that was asked for, until the Music app is there.
+    private(set) var seekTarget: Double?
+    private(set) var seekWay = SeekWay.set
+    private var tries = 0
 
     private(set) var songs: [Song] = []
     private(set) var byID: [UInt64: Song] = [:]
@@ -203,6 +212,7 @@ final class Engine {
         guard start < state.queue.count else { return }
         turn += 1
         aim = nil
+        seekTarget = nil
         let drop = max(0, start - Self.history)
         state.queue.removeFirst(drop)
         state.base = start - drop
@@ -390,6 +400,7 @@ final class Engine {
         let wanted = state.queue[target].id
         aim = wanted
         turn += 1
+        seekTarget = nil
         let asked = turn
         music.next()
         later(Self.patience) { [weak self] in
@@ -402,24 +413,69 @@ final class Engine {
         }
     }
 
+    /// The Music app does not always follow, so every way is tried until the time is really there.
     func seek(to time: Double) {
-        guard let position else { return music.seek(to: time) }
+        guard position != nil else { return music.seek(to: time, way: .set) }
+        seekTarget = time
+        tries = 0
+        seek(to: time, way: seekWay, play: music.isPlaying)
+    }
+
+    private func seek(to time: Double, way: SeekWay, play wasPlaying: Bool) {
+        guard let position else { return endSeek() }
         let item = state.queue[position].id
-        let wasPlaying = music.isPlaying
-        turn += 1
-        let asked = turn
-        music.seek(to: time)
-        later(Self.patience) { [weak self] in
-            guard let self, asked == turn, !isBusy, let now = self.position,
-                  state.queue[now].id == item, abs(music.time - time) > 4 else { return }
-            note("Muziek bleef op \(Int(music.time)) in plaats van \(Int(time))")
-            play(from: now, time: time, play: wasPlaying)
+        tries += 1
+        note("tijd \(Int(music.time)) > \(Int(time)) via \(way.rawValue)")
+        if way == .queue {
+            play(from: position, time: time, play: wasPlaying)
+            seekTarget = time
+        } else {
+            turn += 1
+            music.seek(to: time, way: way)
         }
+        let asked = turn
+        if way == .queue {
+            // Setting the time only counts once the new queue is ready
+            later(1) { [weak self] in
+                guard let self, asked == turn else { return }
+                music.seek(to: time, way: .set)
+            }
+        }
+        // The first answer can be the time that was asked for, so look again a bit later
+        let first = way == .set ? 1.2 : way == .wind ? 9 : 2.5
+        for (wait, isLast) in [(first, false), (first + 1.6, true)] {
+            later(wait) { [weak self] in
+                guard let self, asked == turn else { return }
+                guard !isBusy, let now = self.position, state.queue[now].id == item else { return endSeek() }
+                let real = music.time
+                if real > time - 3, real < time + wait + 4 {
+                    guard isLast else { return }
+                    note("tijd klopt: \(Int(real)) via \(way.rawValue)")
+                    seekWay = way
+                    return endSeek()
+                }
+                note("tijd bleef \(Int(real)) via \(way.rawValue)")
+                turn += 1
+                let ways = SeekWay.allCases
+                if tries < ways.count, let at = ways.firstIndex(of: way) {
+                    seek(to: time, way: ways[(at + 1) % ways.count], play: wasPlaying)
+                } else {
+                    endSeek()
+                    onError("Muziek springt niet naar deze tijd. Kopieer de diagnose bij Instellingen.")
+                }
+            }
+        }
+    }
+
+    private func endSeek() {
+        seekTarget = nil
+        onChange()
     }
 
     func previous() {
         turn += 1
         aim = nil
+        seekTarget = nil
         if music.time > 4 {
             music.restart()
         } else if let position, position == state.base, position > 0, state.parked.isEmpty {

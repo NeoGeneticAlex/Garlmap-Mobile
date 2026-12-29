@@ -21,7 +21,7 @@ final class FakeMusic: MusicControl {
     func setQueue(_ songs: [UInt64], time: Double, play: Bool, done: @escaping (Error?) -> Void) {
         sets += 1
         if songs.count > failAbove { return done(NSError(domain: "test", code: 9)) }
-        queue = songs; at = 0; self.time = time; isPlaying = play; isStopped = false
+        queue = songs; at = 0; self.time = ways == nil || ways!.contains(.queue) ? time : 0; isPlaying = play; isStopped = false
         done(nil)
     }
     func append(_ songs: [UInt64]) { queue += songs }
@@ -32,7 +32,13 @@ final class FakeMusic: MusicControl {
     func previous() { at = max(0, at - 1) }
     func restart() { time = 0 }
     var stuck = false
-    func seek(to time: Double) { if !stuck { self.time = time } }
+    /// Only these ways to change the time work, nil means all of them.
+    var ways: Set<SeekWay>?
+    var used: [SeekWay] = []
+    func seek(to time: Double, way: SeekWay) {
+        used.append(way)
+        if ways?.contains(way) != false { self.time = time }
+    }
     func keepOrder() {}
 }
 
@@ -167,9 +173,17 @@ engine.next()
 check("then skips by itself", music.nowPlaying == ids[4] && consistent() && !engine.trustsSkip)
 music.isPlaying = false; engine.next()
 check("stays paused when skipping", music.nowPlaying == ids[5] && !music.isPlaying)
-music.isPlaying = true; music.time = 20; let song20 = music.nowPlaying; engine.seek(to: 90); wait()
-check("ignored seek still arrives", music.time == 90 && music.nowPlaying == song20 && consistent())
-music.stuck = false; let sets = music.sets; engine.seek(to: 30); wait()
+music.isPlaying = true; music.time = 20; let song20 = music.nowPlaying; music.ways = [.queue]; engine.seek(to: 90)
+check("the bar stays where it was put", engine.seekTarget == 90)
+for _ in 0..<12 { wait() }
+check("ignored seek still arrives", music.time == 90 && music.nowPlaying == song20 && consistent() && engine.seekTarget == nil)
+check("remembers what works", engine.seekWay == .queue)
+music.ways = [.wind]; engine.seek(to: 120); for _ in 0..<12 { wait() }
+check("tries the other ways too", music.time == 120 && engine.seekWay == .wind)
+music.ways = []; errors = []; engine.seek(to: 60); for _ in 0..<20 { wait() }
+check("gives up with a message", errors.count == 1 && engine.seekTarget == nil && waiting.isEmpty)
+music.ways = nil; engine.seek(to: 50); for _ in 0..<4 { wait() }
+music.stuck = false; let sets = music.sets; engine.seek(to: 30); engine.seek(to: 31); engine.seek(to: 30); for _ in 0..<4 { wait() }
 check("normal seek sets no new queue", music.time == 30 && music.sets == sets)
 fresh(); engine.newMix(); ids = music.queue; engine.next(); let other = engine.upcoming[5].id; engine.jump(to: other); let after = music.nowPlaying; wait()
 check("a skip does not undo a jump", music.nowPlaying == after)

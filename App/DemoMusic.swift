@@ -28,7 +28,8 @@ final class DemoMusic: MusicControl {
     var nowPlaying: UInt64? { queue.indices.contains(at) ? queue[at] : nil }
     var index: Int? { at }
     var isStopped: Bool { queue.isEmpty }
-    var time: Double { queue.isEmpty ? 0 : 73 }
+    private var moved = 73.0
+    var time: Double { queue.isEmpty ? 0 : moved }
     func setQueue(_ songs: [UInt64], time: Double, play: Bool, done: @escaping (Error?) -> Void) {
         queue = songs
         at = 0
@@ -42,7 +43,7 @@ final class DemoMusic: MusicControl {
     func next() { at = min(at + 1, queue.count - 1); onChange() }
     func previous() { at = max(at - 1, 0); onChange() }
     func restart() { onChange() }
-    func seek(to time: Double) {}
+    func seek(to time: Double, way: SeekWay) { moved = time }
     func keepOrder() {}
 }
 #endif
