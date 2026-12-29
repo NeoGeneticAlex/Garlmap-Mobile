@@ -69,6 +69,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" build/Garlmap.ipa \
-            --title "Garlmap Mobile 1.0 (${{ github.run_number }})" \
+          gh release create "v1.1.${{ github.run_number }}" build/Garlmap.ipa \
+            --title "Garlmap Mobile 1.1 (${{ github.run_number }})" \
             --notes "Download Garlmap.ipa op je iPhone en open het met AltStore."

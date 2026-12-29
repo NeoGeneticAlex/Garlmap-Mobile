@@ -16,6 +16,9 @@ protocol MusicControl: AnyObject {
     func next()
     func previous()
     func restart()
+    func seek(to time: Double)
+    /// The order comes from Garlmap, so the Music app must not shuffle by itself.
+    func keepOrder()
 }
 
 struct QueueItem: Codable, Identifiable, Equatable {
@@ -40,12 +43,16 @@ final class Engine {
         var played: Set<UInt64> = []
         /// Songs that wait because playback stops after the current one.
         var parked: [QueueItem] = []
+        /// Songs that were heard, newest first. Optional, as older versions did not save it.
+        var heard: [UInt64]?
     }
 
     /// Large queues are known to time out in the Music app.
     static let window = 200
     private static let refill = 50
     private static let history = 100
+    /// Seconds the Music app gets to do what was asked, before the queue is set again.
+    private static let patience = 0.9
 
     private(set) var state: State
     private(set) var position: Int?
@@ -53,6 +60,17 @@ final class Engine {
     var spreadArtists = true
     var onChange: () -> Void = {}
     var onError: (String) -> Void = { _ in }
+    var later: (Double, @escaping () -> Void) -> Void = { delay, work in
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+    /// What was asked from the Music app and what it did, to find the cause of problems.
+    private(set) var log: [String] = []
+    /// Song that must play after skipping, until the Music app has arrived there.
+    private var aim: UUID?
+    private var turn = 0
+    /// Turned off once the Music app has ignored a skip.
+    private(set) var trustsSkip = true
+    private var lastPosition: Int?
 
     private(set) var songs: [Song] = []
     private(set) var byID: [UInt64: Song] = [:]
@@ -71,17 +89,39 @@ final class Engine {
 
     var current: Song? { music.nowPlaying.flatMap { byID[$0] } }
     var upcoming: ArraySlice<QueueItem> {
-        guard let position, position + 1 < state.queue.count else { return [] }
-        return state.queue[(position + 1)...]
+        // Music shortly has no song while it is loading, the list must not go blank then
+        guard let at = position ?? (music.nowPlaying == nil ? lastPosition : nil),
+              at + 1 < state.queue.count else { return [] }
+        return state.queue[(at + 1)...]
     }
     var stopsAfterCurrent: Bool { !state.parked.isEmpty }
+    /// Songs before the current one, newest first.
+    var heard: [Song] {
+        var list = state.heard ?? []
+        if let first = list.first, first == music.nowPlaying { list.removeFirst() }
+        return list.compactMap { byID[$0] }
+    }
+
+    private func note(_ text: String) {
+        log.append("\(Date().formatted(date: .omitted, time: .standard)) \(text)")
+        if log.count > 60 { log.removeFirst() }
+    }
 
     // MARK: Following the Music app
 
     func sync() {
         guard !isBusy else { return }
+        let before = position
         position = findPosition()
+        if position != before {
+            note("plek \(before.map(String.init) ?? "-") > \(position.map(String.init) ?? "-"), Muziek \(music.index ?? -1)")
+        }
         if let position {
+            lastPosition = position
+            if state.queue[position].id == aim { aim = nil }
+            music.keepOrder()
+            let id = state.queue[position].song
+            if state.heard?.first != id { state.heard = Array(([id] + (state.heard ?? [])).prefix(100)) }
             let passed = state.queue[state.base...position].map(\.song)
             state.played.formUnion(passed)
             extend()
@@ -161,17 +201,22 @@ final class Engine {
     private func play(from start: Int, time: Double = 0, play: Bool = true, size: Int = Engine.window) {
         if state.parked.isEmpty { fill(to: start + size) }
         guard start < state.queue.count else { return }
+        turn += 1
+        aim = nil
         let drop = max(0, start - Self.history)
         state.queue.removeFirst(drop)
         state.base = start - drop
         state.sent = min(size, state.queue.count - state.base)
         position = state.base
+        lastPosition = position
         isBusy = true
+        note("wachtrij van \(state.sent) nummers")
         let list = state.queue[state.base..<(state.base + state.sent)].map(\.song)
         music.setQueue(list, time: time, play: play) { [weak self] error in
             guard let self else { return }
             isBusy = false
             if let error {
+                note("fout: \(error.localizedDescription)")
                 if size > 40 {
                     self.play(from: state.base, time: time, play: play, size: 40)
                 } else {
@@ -203,6 +248,7 @@ final class Engine {
         state.base = 0
         state.sent = 0
         position = nil
+        lastPosition = nil
         play(from: 0)
     }
 
@@ -332,12 +378,48 @@ final class Engine {
             state.queue += state.parked
             state.parked = []
             play(from: start)
-        } else {
-            music.next()
+            return
+        }
+        guard let position else { return music.next() }
+        let from = aim.flatMap { id in state.queue.firstIndex { $0.id == id } } ?? position
+        let target = from + 1
+        let wasPlaying = music.isPlaying
+        guard trustsSkip, target < state.base + state.sent else {
+            return play(from: target, play: wasPlaying)
+        }
+        let wanted = state.queue[target].id
+        aim = wanted
+        turn += 1
+        let asked = turn
+        music.next()
+        later(Self.patience) { [weak self] in
+            guard let self, asked == turn, !isBusy else { return }
+            sync()
+            guard aim == wanted, let index = state.queue.firstIndex(where: { $0.id == wanted }) else { return }
+            note("Muziek ging niet naar het volgende nummer")
+            trustsSkip = false
+            play(from: index, play: wasPlaying)
+        }
+    }
+
+    func seek(to time: Double) {
+        guard let position else { return music.seek(to: time) }
+        let item = state.queue[position].id
+        let wasPlaying = music.isPlaying
+        turn += 1
+        let asked = turn
+        music.seek(to: time)
+        later(Self.patience) { [weak self] in
+            guard let self, asked == turn, !isBusy, let now = self.position,
+                  state.queue[now].id == item, abs(music.time - time) > 4 else { return }
+            note("Muziek bleef op \(Int(music.time)) in plaats van \(Int(time))")
+            play(from: now, time: time, play: wasPlaying)
         }
     }
 
     func previous() {
+        turn += 1
+        aim = nil
         if music.time > 4 {
             music.restart()
         } else if let position, position == state.base, position > 0, state.parked.isEmpty {

@@ -28,9 +28,12 @@ final class FakeMusic: MusicControl {
     func insertNext(_ songs: [UInt64]) { queue.insert(contentsOf: songs, at: at + 1) }
     func play() { isPlaying = true; isStopped = false }
     func pause() { isPlaying = false }
-    func next() { at += 1; time = 0; if at >= queue.count { isStopped = true; isPlaying = false; at = 0 } }
+    func next() { if stuck { return }; at += 1; time = 0; if at >= queue.count { isStopped = true; isPlaying = false; at = 0 } }
     func previous() { at = max(0, at - 1) }
     func restart() { time = 0 }
+    var stuck = false
+    func seek(to time: Double) { if !stuck { self.time = time } }
+    func keepOrder() {}
 }
 
 let songs: [Song] = (0..<16000).map { i in
@@ -75,8 +78,11 @@ check("evenly spread \(buckets)", buckets.allSatisfy { (850...1150).contains($0)
 var music = FakeMusic()
 var engine = Engine(music: music)
 var errors: [String] = []
+var waiting: [() -> Void] = []
+func wait() { let work = waiting; waiting = []; work.forEach { $0() } }
 func fresh(_ list: [Song] = songs) {
     music = FakeMusic(); engine = Engine(music: music); errors = []
+    engine.later = { _, work in waiting.append(work) }; waiting = []
     engine.onError = { errors.append($0) }; engine.load(list)
 }
 /// The Music app must always have exactly what the app shows.
@@ -150,6 +156,31 @@ engine = Engine(music: music, state: saved); engine.load(songs)
 check("continues after a restart of the app", consistent() && engine.state.played.count == 6)
 music.queue = [999_999]; music.at = 0; engine.sync()
 check("notices that Music plays something else", engine.position == nil)
+
+// When the Music app ignores what was asked
+fresh(); engine.newMix(); var ids = music.queue
+engine.next(); engine.sync(); wait()
+check("a skip that works sets no new queue", music.nowPlaying == ids[1] && music.sets == 1 && engine.trustsSkip)
+music.stuck = true; engine.next(); engine.next(); wait()
+check("two ignored skips still arrive", music.nowPlaying == ids[3] && music.isPlaying && consistent())
+engine.next()
+check("then skips by itself", music.nowPlaying == ids[4] && consistent() && !engine.trustsSkip)
+music.isPlaying = false; engine.next()
+check("stays paused when skipping", music.nowPlaying == ids[5] && !music.isPlaying)
+music.isPlaying = true; music.time = 20; let song20 = music.nowPlaying; engine.seek(to: 90); wait()
+check("ignored seek still arrives", music.time == 90 && music.nowPlaying == song20 && consistent())
+music.stuck = false; let sets = music.sets; engine.seek(to: 30); wait()
+check("normal seek sets no new queue", music.time == 30 && music.sets == sets)
+fresh(); engine.newMix(); ids = music.queue; engine.next(); let other = engine.upcoming[5].id; engine.jump(to: other); let after = music.nowPlaying; wait()
+check("a skip does not undo a jump", music.nowPlaying == after)
+fresh(); engine.newMix(); ids = music.queue; for _ in 0..<3 { engine.next(); engine.sync() }
+check("remembers what was played", engine.heard.map(\.id) == [ids[2], ids[1], ids[0]])
+check("first in the list is what comes next", engine.upcoming.first?.song == ids[4])
+engine.newMix(); check("also after a new mix", engine.heard.contains { $0.id == ids[3] })
+music.isStopped = true; engine.sync()
+check("list stays while Music is loading", engine.upcoming.count == 199)
+let old = #"{"queue":[],"base":0,"sent":0,"fallback":"order=shuffle","played":[5],"parked":[]}"#
+check("reads the state of an older version", (try? JSONDecoder().decode(Engine.State.self, from: Data(old.utf8)))?.played == [5])
 
 // Lyrics
 check("simplifies titles", Lyrics.simplify("Lied (Remastered 2011) [Live]") == "Lied"

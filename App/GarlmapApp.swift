@@ -83,6 +83,8 @@ struct ArtworkView: View {
         Group {
             if let image = model.artwork(song, size: size) {
                 Image(uiImage: image).resizable().scaledToFill()
+            } else if song == nil, let logo = UIImage(named: "GarlmapLogo") {
+                Image(uiImage: logo).resizable().scaledToFit()
             } else {
                 Color.gray.opacity(0.22).overlay {
                     Image(systemName: "music.note").font(.system(size: size * 0.4)).foregroundStyle(.secondary)

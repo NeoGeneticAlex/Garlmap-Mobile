@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var model: Model
+    @State private var copied = false
 
     var body: some View {
         let engine = model.engine
@@ -37,6 +38,14 @@ struct SettingsView: View {
                     Toggle("Songteksten online zoeken", isOn: $model.onlineLyrics)
                 } footer: {
                     Text("Stuurt titel en artiest naar LRCLIB, een gratis tekstendienst.")
+                }
+                Section {
+                    Button(copied ? "Gekopieerd" : "Kopieer diagnose") {
+                        UIPasteboard.general.string = model.diagnosis
+                        copied = true
+                    }
+                } footer: {
+                    Text("Werkt het afspelen niet goed? Hierin staat wat Garlmap vroeg en wat Muziek deed, zonder titels.")
                 }
                 Section {
                     Link("Garlmap van Jelmer van Arnhem", destination: URL(string: "https://github.com/Jelmerro/Garlmap")!)

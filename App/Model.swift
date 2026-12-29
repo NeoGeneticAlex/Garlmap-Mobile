@@ -167,8 +167,20 @@ final class Model: ObservableObject {
     var time: Double { music.time }
 
     func seek(to time: Double) {
-        (music as? SystemMusic)?.seek(to: time)
+        engine.seek(to: time)
         objectWillChange.send()
+    }
+
+    var diagnosis: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let state = engine.state
+        return """
+        Garlmap \(version), iOS \(UIDevice.current.systemVersion), \(engine.songs.count) nummers
+        plek \(engine.position.map(String.init) ?? "-"), Muziek \(music.index ?? -1), \
+        begin \(state.base), gegeven \(state.sent), lijst \(state.queue.count), bekend \(engine.current != nil)
+        overslaan via Muziek \(engine.trustsSkip), \((music as? SystemMusic)?.details ?? "demo")
+        \(engine.log.joined(separator: "\n"))
+        """
     }
 
     func artwork(_ id: UInt64?, size: CGFloat) -> UIImage? {

@@ -42,5 +42,7 @@ final class DemoMusic: MusicControl {
     func next() { at = min(at + 1, queue.count - 1); onChange() }
     func previous() { at = max(at - 1, 0); onChange() }
     func restart() { onChange() }
+    func seek(to time: Double) {}
+    func keepOrder() {}
 }
 #endif

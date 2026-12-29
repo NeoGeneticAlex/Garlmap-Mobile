@@ -3,6 +3,7 @@ import SwiftUI
 /// The rules and songs that come next, each rule as one block.
 struct QueueView: View {
     @EnvironmentObject private var model: Model
+    @State private var showsHeard = false
 
     private struct Block: Identifiable {
         let id: UUID
@@ -24,9 +25,38 @@ struct QueueView: View {
     }
 
     var body: some View {
-        let engine = model.engine
         NavigationStack {
-            List {
+            VStack(spacing: 0) {
+                Picker("Lijst", selection: $showsHeard) {
+                    Text("Hierna").tag(false)
+                    Text("Eerder gespeeld").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal).padding(.vertical, 8)
+                if showsHeard { heard } else { next }
+            }
+            .navigationTitle("Lijst")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var heard: some View {
+        List(Array(model.engine.heard.enumerated()), id: \.offset) { _, song in
+            Button {
+                model.engine.add([song], rule: "title:\(song.title)", at: .now)
+            } label: { SongRow(song: song) }
+        }
+        .listStyle(.plain)
+        .overlay {
+            if model.engine.heard.isEmpty {
+                ContentUnavailableView("Nog niets gespeeld", systemImage: "clock")
+            }
+        }
+    }
+
+    private var next: some View {
+        let engine = model.engine
+        return List {
                 if let song = engine.current {
                     Section("Nu") { SongRow(song: song).listRowBackground(Color.garlmapLime.opacity(0.16)) }
                 }
@@ -67,8 +97,6 @@ struct QueueView: View {
                 }
             }
             .listStyle(.plain)
-            .navigationTitle("Lijst")
-            .navigationBarTitleDisplayMode(.inline)
             .overlay {
                 if engine.current == nil, engine.upcoming.isEmpty {
                     ContentUnavailableView(
@@ -76,6 +104,5 @@ struct QueueView: View {
                         description: Text("Start een mix of voeg bij Zoeken een regel toe."))
                 }
             }
-        }
     }
 }

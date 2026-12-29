@@ -89,6 +89,7 @@ struct PlayerView: View {
 struct ProgressBar: View {
     @EnvironmentObject private var model: Model
     @State private var dragged: Double?
+    @State private var release: Task<Void, Never>?
 
     var body: some View {
         let duration = model.engine.current?.duration ?? 0
@@ -98,7 +99,13 @@ struct ProgressBar: View {
                 Slider(value: Binding(get: { time }, set: { dragged = $0 }), in: 0...max(duration, 1)) { editing in
                     if !editing, let target = dragged {
                         model.seek(to: target)
-                        dragged = nil
+                        // Music needs a moment, do not jump back to the old time meanwhile
+                        release = Task {
+                            try? await Task.sleep(for: .seconds(1.2))
+                            if !Task.isCancelled { dragged = nil }
+                        }
+                    } else {
+                        release?.cancel()
                     }
                 }
                 .accessibilityLabel("Positie in het nummer")
@@ -111,6 +118,7 @@ struct ProgressBar: View {
             }
         }
         .disabled(model.engine.current == nil)
+        .onChange(of: model.engine.current?.id) { _, _ in dragged = nil }
     }
 }
 

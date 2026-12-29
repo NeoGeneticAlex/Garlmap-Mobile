@@ -18,7 +18,7 @@ Download de nieuwste versie bij **Releases**.
 ## Wat het kan
 
 - **Zoekregels** zoals `artist:queen date:1970-1985 order=shuffle limit=50`, met dezelfde schrijfwijze als Garlmap.
-- **Lijst** met regels: speel nu, hierna of achteraan.
+- **Lijst** met wat hierna komt en wat er eerder speelde. Een regel speelt nu, hierna of achteraan.
 - **Terugvalregel** voor als de lijst op is, standaard `order=shuffle`.
 - **Shuffle** zonder herhaling tot alles geweest is, met dezelfde artiest minstens 8 nummers uit elkaar.
 - **Songteksten** via [LRCLIB](https://lrclib.net), meelopend als er tijden bij staan.
@@ -46,4 +46,4 @@ De APK is ondertekend met de openbare testsleutel in deze repository. Zet voor e
 
 GitHub test en bouwt beide apps bij elke wijziging. Zelf bouwen kan met `./build.sh device` op een Mac met Xcode, of met `gradle assembleRelease` in de map `android`.
 
-Vrije software onder de GPL, versie 3 of later. Geen officiële app van Garlmap of Apple.
+Vrije software onder de GPL, versie 3 of later. Het icoon is van Garlmap, van Jelmer van Arnhem. Geen officiële app van Garlmap of Apple.

@@ -6,7 +6,7 @@ final class SystemMusic: MusicControl {
     private var observers: [NSObjectProtocol] = []
     private var turn = 0
     /// Items by id, filled by the library.
-    var items: [UInt64: MPMediaItem] = [:]
+    var items: [UInt64: MPMediaItem] = [:] { didSet { known = [:] } }
 
     init(onChange: @escaping () -> Void) {
         for name in [
@@ -19,7 +19,19 @@ final class SystemMusic: MusicControl {
         player.beginGeneratingPlaybackNotifications()
     }
 
-    var nowPlaying: UInt64? { player.nowPlayingItem?.persistentID }
+    /// Streamed songs can get another id than they have in the library.
+    private var known: [UInt64: UInt64] = [:]
+    var nowPlaying: UInt64? {
+        guard let item = player.nowPlayingItem else { return nil }
+        let id = item.persistentID
+        if items[id] != nil { return id }
+        if let found = known[id] { return found }
+        guard id != 0, !items.isEmpty, let title = item.title else { return id }
+        let match = items.first { $0.value.title == title && $0.value.artist == item.artist
+            && abs($0.value.playbackDuration - item.playbackDuration) < 3 }
+        known[id] = match?.key ?? id
+        return known[id]
+    }
     var index: Int? {
         let index = player.indexOfNowPlayingItem
         return index == NSNotFound ? nil : index
@@ -46,6 +58,7 @@ final class SystemMusic: MusicControl {
         let queue = descriptor(songs)
         queue.startItem = first
         if time > 1 { queue.setStartTime(time, for: first) }
+        player.shuffleMode = .off
         player.setQueue(with: queue)
         // Garlmap decides on the order, so Music must not shuffle it again
         player.shuffleMode = .off
@@ -54,6 +67,7 @@ final class SystemMusic: MusicControl {
             DispatchQueue.main.async { [weak self] in
                 // Another queue was set in the meantime, which reports by itself
                 guard let self, asked == self.turn else { return }
+                self.keepOrder()
                 if error == nil, play { self.player.play() }
                 done(error)
             }
@@ -68,4 +82,9 @@ final class SystemMusic: MusicControl {
     func previous() { player.skipToPreviousItem() }
     func restart() { player.skipToBeginning() }
     func seek(to time: Double) { player.currentPlaybackTime = time }
+    func keepOrder() { if player.shuffleMode != .off { player.shuffleMode = .off } }
+    var details: String {
+        "stand \(player.playbackState.rawValue), shuffle \(player.shuffleMode.rawValue), "
+            + "herhaal \(player.repeatMode.rawValue), tijd \(Int(time))"
+    }
 }
